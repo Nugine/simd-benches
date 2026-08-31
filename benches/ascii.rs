@@ -39,5 +39,22 @@ pub fn bench_check(c: &mut Criterion) {
     }
 }
 
-criterion_group!(benches, bench_check);
+pub fn bench_check_invalid(c: &mut Criterion) {
+    let mut group = c.benchmark_group("ascii-check-invalid");
+    group.plot_config(PlotConfiguration::default().summary_scale(AxisScale::Logarithmic));
+
+    for len in [64, 1024, 65536] {
+        for (position, index) in [("first", 0), ("middle", len / 2), ("last", len - 1)] {
+            let mut input = gen_ascii(len);
+            input[index] = 0x80;
+            let id = BenchmarkId::new(format!("unicode-simd/{position}"), input.len());
+
+            group.bench_with_input(id, input.as_slice(), |b, src| {
+                b.iter(|| assert!(!unicode_simd::is_ascii(black_box(src))))
+            });
+        }
+    }
+}
+
+criterion_group!(benches, bench_check, bench_check_invalid);
 criterion_main!(benches);
